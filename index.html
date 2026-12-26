@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#e91e63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="人生すごろく">
+<title>リアル人生すごろく チェックシート</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --primary: #e91e63;
+    --primary-light: #fce4ec;
+    --accent: #3f51b5;
+    --text: #222222;
+    --muted: #666666;
+    --border: #dcdcdc;
+    --ok: #2e7d32;
+    --ng: #c62828;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: calc(10px + var(--safe-top)) 10px calc(86px + var(--safe-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .app-shell { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--card);
+    padding: 12px 14px;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  h1 { margin: 0; font-size: 1.05rem; }
+  .mode-tabs {
+    display: inline-flex;
+    background: #eef0f2;
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .mode-btn.active { background: var(--accent); color: #fff; }
+
+  .player-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+    position: sticky;
+    top: calc(6px + var(--safe-top));
+    z-index: 10;
+    background: rgba(244, 245, 247, 0.94);
+    backdrop-filter: blur(8px);
+    padding: 6px;
+    border-radius: 12px;
+  }
+  .p-tab {
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 9px;
+    padding: 8px 4px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .p-tab.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 960px) {
+    .grid:not(.single-view) { grid-template-columns: 1fr 1fr; }
+  }
+  .player-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border-top: 5px solid var(--accent);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .player-card[data-p="0"] { border-top-color: #e91e63; }
+  .player-card[data-p="1"] { border-top-color: #2196f3; }
+  .player-card[data-p="2"] { border-top-color: #4caf50; }
+  .player-card[data-p="3"] { border-top-color: #ff9800; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .p-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--text);
+    color: #fff;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .name-input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .total-badge {
+    background: var(--primary-light);
+    color: var(--primary);
+    border: 1px solid #f8bbd0;
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .section {
+    background: #fafafa;
+    border: 1px solid #eaeaea;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .sec-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .life-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+  }
+  .life-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+  .chk-btn {
+    width: 28px;
+    height: 28px;
+    border: 2px solid #555;
+    border-radius: 6px;
+    background: #fff;
+    font-weight: 900;
+    font-size: 1rem;
+    cursor: pointer;
+    display: inline-grid;
+    place-items: center;
+    color: #fff;
+    padding: 0;
+  }
+  .chk-btn.on { background: var(--accent); border-color: var(--accent); }
+  .dot-btn {
+    width: 24px;
+    height: 24px;
+    border: 2px solid #777;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    padding: 0;
+  }
+  .dot-btn.on { background: #333; border-color: #333; }
+  .inline-dots { display: inline-flex; gap: 5px; align-items: center; }
+
+  .heart-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+  }
+  @media (min-width: 560px) {
+    .heart-grid { grid-template-columns: repeat(15, 1fr); }
+  }
+  .h-btn {
+    border: 1px solid #e0e0e0;
+    background: #fff;
+    border-radius: 7px;
+    padding: 5px 0;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    color: #bbb;
+    line-height: 1.1;
+  }
+  .h-btn.good { background: #e8f5e9; border-color: #81c784; color: var(--ok); }
+  .h-btn.bad { background: #ffebee; border-color: #e57373; color: var(--ng); }
+
+  .track {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .track-row {
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 9px;
+    padding: 8px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+  }
+  .track-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 700;
+  }
+  .pts { color: var(--primary); font-weight: 800; }
+  .arrow { color: #999; font-weight: 700; }
+
+  .save-status { text-align: right; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+  .panel {
+    margin-top: 12px;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    display: none;
+  }
+  .panel.show { display: block; }
+  .rank-list { list-style: none; padding: 0; margin: 8px 0 0; }
+  .rank-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 8px;
+    border-bottom: 1px solid #eee;
+    font-size: 0.92rem;
+  }
+  .history-item {
+    padding: 10px;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    margin-top: 8px;
+    font-size: 0.84rem;
+  }
+  .history-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+
+  .bottom-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px calc(8px + var(--safe-bottom));
+    z-index: 20;
+  }
+  .bottom-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .btn {
+    border: none;
+    padding: 10px 8px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-result { background: var(--primary); color: #fff; }
+  .btn-history { background: #009688; color: #fff; }
+  .btn-io { background: #3f51b5; color: #fff; }
+  .btn-reset { background: #607d8b; color: #fff; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <h1>🎲 リアル人生すごろく チェックシート</h1>
+    <div class="mode-tabs">
+      <button class="mode-btn active" id="btn-modern" onclick="switchMode('modern')">現代編</button>
+      <button class="mode-btn" id="btn-future" onclick="switchMode('future')">未来編</button>
+    </div>
+  </header>
+
+  <div class="player-tabs" id="player-tabs">
+    <button class="p-tab active" data-view="all" onclick="setView('all')">全員</button>
+    <button class="p-tab" data-view="0" onclick="setView(0)">P1</button>
+    <button class="p-tab" data-view="1" onclick="setView(1)">P2</button>
+    <button class="p-tab" data-view="2" onclick="setView(2)">P3</button>
+    <button class="p-tab" data-view="3" onclick="setView(3)">P4</button>
+  </div>
+
+  <div class="grid" id="players-grid"></div>
+  <div class="save-status" id="save-status">ローカルストレージに自動保存されます</div>
+
+  <div class="panel" id="ranking-panel">
+    <h2 style="margin:0 0 8px; font-size:1.05rem;">🏆 結果発表（<span id="rank-mode-label"></span>）</h2>
+    <ul class="rank-list" id="rank-list"></ul>
+    <div class="btn-row">
+      <button class="btn btn-history" onclick="saveToHistory()">履歴に保存</button>
+      <button class="btn btn-reset" onclick="closePanels()">閉じる</button>
+    </div>
+  </div>
+
+  <div class="panel" id="history-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0; font-size:1.05rem;">📜 過去の対戦履歴</h2>
+      <button class="btn btn-reset" onclick="clearHistory()">全削除</button>
+    </div>
+    <div id="history-list"></div>
+  </div>
+
+  <div class="panel" id="io-panel">
+    <h2 style="margin:0 0 8px; font-size:1.05rem;">💾 バックアップ / 復元</h2>
+    <p style="margin:0 0 8px; font-size:0.84rem; color:var(--muted);">JSONで書き出して別端末へ移せます。</p>
+    <div class="btn-row">
+      <button class="btn btn-io" onclick="exportJson()">JSONをダウンロード</button>
+      <label class="btn btn-history" style="display:inline-flex; align-items:center; cursor:pointer;">
+        JSONを読み込む
+        <input type="file" accept="application/json" onchange="importJson(event)" hidden>
+      </label>
+      <button class="btn btn-reset" onclick="closePanels()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-bar">
+  <div class="bottom-inner">
+    <button class="btn btn-result" onclick="showRanking()">結果</button>
+    <button class="btn btn-history" onclick="togglePanel('history-panel')">履歴</button>
+    <button class="btn btn-io" onclick="togglePanel('io-panel')">保存/復元</button>
+    <button class="btn btn-reset" onclick="resetCurrent()">リセット</button>
+  </div>
+</nav>
+
+<script>
+  const STORAGE_KEY = 'daiso_real_sugoroku_v2';
+  const HISTORY_KEY = 'daiso_real_sugoroku_history_v2';
+  const HEART_COUNT = 60; // 20×3
+
+  const CONFIG = {
+    modern: {
+      label: '現代編',
+      healthLabel: '健康診断うけた',
+      artJob: 'マンガ家',
+      musicJob: 'ミュージシャン',
+      sportJob: 'サッカー選手',
+      workerJob: '会社員'
+    },
+    future: {
+      label: '未来編',
+      healthLabel: 'マルチワクチン',
+      artJob: 'クリエーター',
+      musicJob: 'ミュージシャン',
+      sportJob: 'マルチスポーツマン',
+      workerJob: '一般ワーカー'
+    }
+  };
+
+  function createEmptyPlayer(i) {
+    return {
+      name: `プレイヤー${i + 1}`,
+      married: false,
+      children: [false, false, false],
+      health: false,
+      hearts: Array(HEART_COUNT).fill(0), // 0:未, 1:○, -1:×
+      art: { sense: [false, false], job: false, career: [false, false, false], legend: false },
+      music: { sense: [false, false], job: false, career: [false, false, false], legend: false },
+      sport: { sense: [false, false], job: false, career: [false, false, false], legend: false },
+      corp: { job: false, career1: [false, false, false], exec: false, career2: [false, false], pres: false }
+    };
+  }
+
+  let state = {
+    mode: 'modern',
+    view: 'all',
+    modern: [0, 1, 2, 3].map(createEmptyPlayer),
+    future: [0, 1, 2, 3].map(createEmptyPlayer)
+  };
+
+  function calcBreakdown(p) {
+    let life = 0;
+    if (p.married) life += 3;
+    life += p.children.filter(Boolean).length * 3;
+    if (p.health) life += 1;
+
+    const good = p.hearts.filter(v => v === 1).length;
+    const bad = p.hearts.filter(v => v === -1).length;
+    const heartNet = good - bad;
+
+    let job = 0;
+    if (p.art.job) job += 6;
+    if (p.art.legend) job += 19;
+    if (p.music.job) job += 7;
+    if (p.music.legend) job += 18;
+    if (p.sport.job) job += 9;
+    if (p.sport.legend) job += 16;
+    if (p.corp.job) job += 2;
+    if (p.corp.exec) job += 8;
+    if (p.corp.pres) job += 12;
+
+    return { life, good, bad, heartNet, job, total: life + heartNet + job };
+  }
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && saved.modern && saved.future) state = { ...state, ...saved };
+    } catch (e) {}
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const t = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('save-status').textContent = `自動保存済み (${t})`;
+  }
+
+  function switchMode(mode) {
+    state.mode = mode;
+    document.getElementById('btn-modern').classList.toggle('active', mode === 'modern');
+    document.getElementById('btn-future').classList.toggle('active', mode === 'future');
+    closePanels();
+    saveState();
+    render();
+  }
+
+  function setView(view) {
+    state.view = view;
+    saveState();
+    render();
+  }
+
+  function setName(i, val) {
+    state[state.mode][i].name = val;
+    saveState();
+    syncPlayerTabs();
+  }
+
+  function toggleBool(i, path) {
+    const p = state[state.mode][i];
+    const parts = path.split('.');
+    if (parts.length === 1) {
+      p[parts[0]] = !p[parts[0]];
+    } else if (parts.length === 2) {
+      p[parts[0]][parts[1]] = !p[parts[0]][parts[1]];
+    } else if (parts.length === 3) {
+      p[parts[0]][parts[1]][Number(parts[2])] = !p[parts[0]][parts[1]][Number(parts[2])];
+    }
+    saveState();
+    render();
+  }
+
+  function toggleChild(i, ci) {
+    state[state.mode][i].children[ci] = !state[state.mode][i].children[ci];
+    saveState();
+    render();
+  }
+
+  function cycleHeart(i, hi) {
+    const cur = state[state.mode][i].hearts[hi];
+    state[state.mode][i].hearts[hi] = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
+    saveState();
+    render();
+  }
+
+  function syncPlayerTabs() {
+    const players = state[state.mode];
+    document.querySelectorAll('.p-tab').forEach(btn => {
+      const v = btn.dataset.view;
+      btn.classList.toggle('active', String(state.view) === v);
+      if (v !== 'all') {
+        const p = players[Number(v)];
+        btn.textContent = `${Number(v) + 1}:${p.name || 'P'}`;
+      }
+    });
+  }
+
+  function dotGroup(i, pathPrefix, arr) {
+    return `<span class="inline-dots">` +
+      arr.map((on, idx) => `<button class="dot-btn ${on ? 'on' : ''}" onclick="toggleBool(${i}, '${pathPrefix}.${idx}')" aria-label="キャリア${idx+1}"></button>`).join('') +
+      `</span>`;
+  }
+
+  function render() {
+    syncPlayerTabs();
+    const cfg = CONFIG[state.mode];
+    const grid = document.getElementById('players-grid');
+    const isSingle = state.view !== 'all';
+    grid.classList.toggle('single-view', isSingle);
+    const targets = isSingle ? [Number(state.view)] : [0, 1, 2, 3];
+
+    grid.innerHTML = targets.map(i => {
+      const p = state[state.mode][i];
+      const b = calcBreakdown(p);
+      return `
+      <div class="player-card" data-p="${i}">
+        <div class="card-head">
+          <div class="p-num">${i + 1}</div>
+          <input class="name-input" type="text" value="${esc(p.name)}" oninput="setName(${i}, this.value)" placeholder="名前">
+          <div class="total-badge">合計 ♥${b.total}</div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>家族・イベント</span><span>小計 ♥${b.life}</span></div>
+          <div class="life-grid">
+            <div class="life-item">
+              <span>結婚 <span class="pts">♥3</span></span>
+              <button class="chk-btn ${p.married ? 'on' : ''}" onclick="toggleBool(${i}, 'married')">${p.married ? '✓' : ''}</button>
+            </div>
+            <div class="life-item">
+              <span>${cfg.healthLabel} <span class="pts">♥1</span></span>
+              <button class="chk-btn ${p.health ? 'on' : ''}" onclick="toggleBool(${i}, 'health')">${p.health ? '✓' : ''}</button>
+            </div>
+            <div class="life-item" style="grid-column: 1 / -1;">
+              <span>子ども（各 <span class="pts">♥3</span>）</span>
+              <span class="inline-dots">
+                ${p.children.map((on, ci) => `<button class="chk-btn ${on ? 'on' : ''}" onclick="toggleChild(${i}, ${ci})">${on ? '✓' : ''}</button>`).join('')}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title">
+            <span>幸せ、それとも不幸？（タップで ○ / ×）</span>
+            <span>○${b.good} / ×${b.bad}（${b.heartNet >= 0 ? '+' : ''}${b.heartNet}）</span>
+          </div>
+          <div class="heart-grid">
+            ${p.hearts.map((v, hi) => {
+              const cls = v === 1 ? 'good' : (v === -1 ? 'bad' : '');
+              const txt = v === 1 ? '○' : (v === -1 ? '×' : '♥');
+              return `<button class="h-btn ${cls}" onclick="cycleHeart(${i}, ${hi})">${txt}</button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>センス・職業・キャリア</span><span>小計 ♥${b.job}</span></div>
+          <div class="track">
+            <div class="track-row">
+              <span class="track-step">アートセンス ${dotGroup(i, 'art.sense', p.art.sense)}</span>
+              <span class="arrow">→</span>
+              <span class="track-step">
+                <button class="chk-btn ${p.art.job ? 'on' : ''}" onclick="toggleBool(${i}, 'art.job')">${p.art.job ? '✓' : ''}</button>
+                <span class="pts">6</span> ${cfg.artJob}
+              </span>
+              <span class="arrow">→</span>
+              <span class="track-step">キャリア ${dotGroup(i, 'art.career', p.art.career)}</span>
+              <span class="arrow">→</span>
+              <span class="track-step">
+                <button class="chk-btn ${p.art.legend ? 'on' : ''}" onclick="toggleBool(${i}, 'art.legend')">${p.art.legend ? '✓' : ''}</button>
+                <span class="pts">19</span> レジェンド${cfg.artJob}
+              </span>
+            </div>
+
+            <div class="track-row">
+              <span class="track-step">音楽センス ${dotGroup(i, 'music.sense', p.music.sense)}</span>
+              <span class="arrow">→</span>
+              <span class="track-step">
+                <button class="chk-btn ${p.music.job ? 'on' : ''}" onclick="toggleBool(${i}, 'music.job')">${p.music.job ? '✓' : ''}</button>
+                <span class="pts">7</span> ${cfg.musicJob}
+              </span>
+              <span class="arrow">→</span>
+              <span class="track-step">キャリア ${dotGroup(i, 'music.career', p.music.career)}</span>
+              <span class="arrow">→</span>
+              <span class="track-step">
+                <button class="chk-btn ${p.music.legend ? 'on' : ''}" onclick="toggleBool(${i}, 'music.legend')">${p.music.legend ? '✓' : ''}</button>
+                <span class="pts">18</span> レジェンド${cfg.musicJob}
+              </span>
+            </div>
+
+            <div class="track-row">
+              <span class="track-step">スポーツセンス ${dotGroup(i, 'sport.sense', p.sport.sense)}</span>
+              <span class="arrow">→</span>
+              <span class="track-step">
+                <button class="chk-btn ${p.sport.job ? 'on' : ''}" onclick="toggleBool(${i}, 'sport.job')">${p.sport.job ? '✓' : ''}</button>
+                <span class="pts">9</span> ${cfg.sportJob}
+              </span>
+              <span class="arrow">→</span>
+              <span class="track-step">キャリア ${dotGroup(i, 'sport.career', p.sport.career)}</span>
+              <span class="arrow">→</span>
+              <span class="track-step">
+                <button class="chk-btn ${p.sport.legend ? 'on' : ''}" onclick="toggleBool(${i}, 'sport.legend')">${p.sport.legend ? '✓' : ''}</button>
+                <span class="pts">16</span> レジェンド${cfg.sportJob}
+              </span>
+            </div>
+
+            <div class="track-row">
+              <span class="track-step">
+                <button class="chk-btn ${p.corp.job ? 'on' : ''}" onclick="toggleBool(${i}, 'corp.job')">${p.corp.job ? '✓' : ''}</button>
+                <span class="pts">2</span> ${cfg.workerJob}
+              </span>
+              <span class="arrow">→</span>
+              <span class="track-step">キャリア ${dotGroup(i, 'corp.career1', p.corp.career1)}</span>
+              <span class="arrow">→</span>
+              <span class="track-step">
+                <button class="chk-btn ${p.corp.exec ? 'on' : ''}" onclick="toggleBool(${i}, 'corp.exec')">${p.corp.exec ? '✓' : ''}</button>
+                <span class="pts">8</span> 役員
+              </span>
+              <span class="arrow">→</span>
+              <span class="track-step">キャリア ${dotGroup(i, 'corp.career2', p.corp.career2)}</span>
+              <span class="arrow">→</span>
+              <span class="track-step">
+                <button class="chk-btn ${p.corp.pres ? 'on' : ''}" onclick="toggleBool(${i}, 'corp.pres')">${p.corp.pres ? '✓' : ''}</button>
+                <span class="pts">12</span> 社長
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function closePanels() {
+    ['ranking-panel', 'history-panel', 'io-panel'].forEach(id => document.getElementById(id).classList.remove('show'));
+  }
+
+  function togglePanel(id) {
+    const el = document.getElementById(id);
+    const willShow = !el.classList.contains('show');
+    closePanels();
+    if (willShow) {
+      el.classList.add('show');
+      if (id === 'history-panel') renderHistory();
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  function showRanking() {
+    document.getElementById('rank-mode-label').textContent = CONFIG[state.mode].label;
+    const sorted = state[state.mode].map(p => ({ name: p.name, b: calcBreakdown(p) })).sort((a, b) => b.b.total - a.b.total);
+    document.getElementById('rank-list').innerHTML = sorted.map((r, idx) =>
+      `<li class="rank-item">
+        <span><strong>${idx + 1}位</strong>：${esc(r.name || '名無し')}</span>
+        <span><strong>♥ ${r.b.total}</strong>（家族${r.b.life} / 運${r.b.heartNet >= 0 ? '+' : ''}${r.b.heartNet} / 職${r.b.job}）</span>
+      </li>`
+    ).join('');
+    togglePanel('ranking-panel');
+  }
+
+  function saveToHistory() {
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    const sorted = state[state.mode].map(p => ({ name: p.name, total: calcBreakdown(p).total })).sort((a, b) => b.total - a.total);
+    history.unshift({
+      date: new Date().toLocaleString('ja-JP'),
+      mode: CONFIG[state.mode].label,
+      results: sorted
+    });
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 30)));
+    renderHistory();
+    alert('履歴に保存しました');
+  }
+
+  function renderHistory() {
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    const el = document.getElementById('history-list');
+    if (!history.length) return (el.innerHTML = '<p style="font-size:0.85rem;color:var(--muted);">履歴はありません。</p>');
+    el.innerHTML = history.map(h => `
+      <div class="history-item">
+        <div class="history-head"><span>${esc(h.mode)}</span><span style="color:var(--muted);">${esc(h.date)}</span></div>
+        <div>${h.results.map((r, i) => `${i + 1}位:${esc(r.name)} (♥${r.total})`).join(' ／ ')}</div>
+      </div>`).join('');
+  }
+
+  function clearHistory() {
+    if (!confirm('履歴を全削除しますか？')) return;
+    localStorage.removeItem(HISTORY_KEY);
+    renderHistory();
+  }
+
+  function resetCurrent() {
+    const label = CONFIG[state.mode].label;
+    if (!confirm(`${label}をリセットしますか？`)) return;
+    state[state.mode] = [0, 1, 2, 3].map(createEmptyPlayer);
+    closePanels();
+    saveState();
+    render();
+  }
+
+  function exportJson() {
+    const payload = { state, history: JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    a.download = 'real-sugoroku-backup.json';
+    a.click();
+  }
+
+  function importJson(ev) {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (data.state?.modern && data.state?.future) {
+          state = { ...state, ...data.state };
+          saveState();
+          if (Array.isArray(data.history)) localStorage.setItem(HISTORY_KEY, JSON.stringify(data.history));
+          render();
+          alert('復元しました');
+        }
+      } catch (e) { alert('JSONの読み込みに失敗しました'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function esc(str) {
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  (function setupPwa() {
+    if (location.protocol === 'file:') return;
+    const manifest = {
+      name: 'リアル人生すごろく チェックシート',
+      short_name: '人生すごろく',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#f4f5f7',
+      theme_color: '#e91e63',
+      icons: [{
+        src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#e91e63"/><text x="64" y="84" font-size="64" text-anchor="middle">🎲</text></svg>'),
+        sizes: '128x128',
+        type: 'image/svg+xml'
+      }]
+    };
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+    document.head.appendChild(link);
+  })();
+
+  loadState();
+  document.getElementById('btn-modern').classList.toggle('active', state.mode === 'modern');
+  document.getElementById('btn-future').classList.toggle('active', state.mode === 'future');
+  render();
+</script>
+</body>
+</html>
